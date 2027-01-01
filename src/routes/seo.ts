@@ -13,6 +13,7 @@ const STATIC_PATHS = [
   "/",
   "/how-it-works",
   "/trade-in-singapore",
+  "/carousell-alternative",
   "/free-items",
   "/privacy",
   "/terms",

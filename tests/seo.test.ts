@@ -35,6 +35,8 @@ describe("GET /sitemap.xml", () => {
     expect(res.text).toContain("<urlset");
     expect(res.text).toContain("<loc>https://www.bartersg.com/</loc>");
     expect(res.text).toContain("<loc>https://www.bartersg.com/how-it-works</loc>");
+    expect(res.text).toContain("<loc>https://www.bartersg.com/trade-in-singapore</loc>");
+    expect(res.text).toContain("<loc>https://www.bartersg.com/carousell-alternative</loc>");
     expect(res.text).toContain(`<loc>https://www.bartersg.com/listings/${listing.id}</loc>`);
     expect(res.text).toContain("<loc>https://www.bartersg.com/trade/cameras</loc>");
     expect(res.text).not.toContain("/users/");
@@ -100,9 +102,24 @@ describe("public marketing pages", () => {
     const res = await request(app).get("/trade-in-singapore");
 
     expect(res.status).toBe(200);
-    expect(res.text).toContain("Trade and exchange items in Singapore");
+    expect(res.text).toContain("Barter app in Singapore");
+    expect(res.text).toContain("<title>Barter app Singapore · Trade unused items nearby</title>");
     expect(res.text).toContain('href="/trade/baby-kids"');
+    expect(res.text).toContain('href="/carousell-alternative"');
     expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/trade-in-singapore"');
+    expect(res.text).toContain("FAQPage");
+  });
+
+  it("serves an honest Carousell alternative page", async () => {
+    const res = await request(app).get("/carousell-alternative");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/text\/html/);
+    expect(res.text).toContain("A Carousell alternative for trading in Singapore");
+    expect(res.text).toContain("Carousell is Singapore");
+    expect(res.text).toContain("Barter does not try to be a cash marketplace");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/carousell-alternative"');
+    expect(res.text).toContain("FAQPage");
   });
 
   it("lists active giveaways on /free-items", async () => {
