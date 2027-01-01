@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   androidAppIntentUrl,
   publicListingDescription,
+  serializeJsonLd,
   storePlatformForUserAgent,
 } from "../src/lib/share-preview.js";
 import { env } from "../src/config/env.js";
@@ -46,6 +47,17 @@ describe("storePlatformForUserAgent", () => {
     expect(
       storePlatformForUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit/605.1.15"),
     ).toBe("both");
+  });
+});
+
+describe("serializeJsonLd", () => {
+  it("escapes < so listing text cannot close the script tag", () => {
+    const json = serializeJsonLd({
+      name: 'Camera </script><script>alert(1)</script>',
+    });
+
+    expect(json).toContain("\\u003c/script>");
+    expect(json).not.toContain("</script>");
   });
 });
 

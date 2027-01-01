@@ -66,6 +66,11 @@ export function publicListingDescription(description: string): string {
     .trim();
 }
 
+/** Keep JSON-LD inside a script tag even when listing text contains `<`. */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 /** Helmet's production CSP blocks inline scripts; share pages need them to hand off. */
 export const SHARE_PREVIEW_CSP = [
   "default-src 'none'",

@@ -117,6 +117,7 @@ describe("public marketing pages", () => {
     expect(res.text).toContain("Free items in Singapore");
     expect(res.text).toContain("Free Kids Books SEO");
     expect(res.text).toContain(`/listings/${giveaway.id}`);
+    expect(res.headers["content-security-policy"]).toContain("img-src 'self' https: data:");
   });
 
   it("serves a category page for a hyphenated slug", async () => {
@@ -133,6 +134,7 @@ describe("public marketing pages", () => {
     expect(res.text).toContain("Baby Crib Trade SEO");
     expect(res.text).toContain(`/listings/${listing.id}`);
     expect(res.text).toContain('name="robots" content="index, follow"');
+    expect(res.headers["content-security-policy"]).toContain("img-src 'self' https: data:");
   });
 
   it("returns 404 for an unknown category slug", async () => {

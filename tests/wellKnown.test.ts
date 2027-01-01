@@ -72,6 +72,23 @@ describe("GET /listings/:listingId", () => {
     expect(res.text).not.toContain("Ref 520069");
   });
 
+  it("escapes listing JSON-LD so a title cannot break out of the script tag", async () => {
+    const { accessToken } = await registerUser();
+    const listing = await createListing(accessToken, {
+      title: "Camera </script><script>alert(1)</script>",
+      description: "Nice camera </script><script>alert(1)</script>",
+    });
+
+    const res = await request(app)
+      .get(`/listings/${listing.id}`)
+      .set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit/605.1.15");
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("application/ld+json");
+    expect(res.text).toContain("\\u003c/script>");
+    expect(res.text).not.toContain("</script><script>alert(1)</script>");
+  });
+
   it("shows App Store and Google Play buttons for desktop browsers", async () => {
     const { accessToken } = await registerUser();
     const listing = await createListing(accessToken, {

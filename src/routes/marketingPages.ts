@@ -17,6 +17,24 @@ const router = Router();
 
 const LISTING_CARD_LIMIT = 24;
 
+// Listing photos are HTTPS S3/CDN URLs; default Helmet img-src is 'self' only.
+const MARKETING_PAGE_CSP = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "connect-src 'self'",
+  "font-src 'self' https: data:",
+  "frame-ancestors 'self'",
+  "img-src 'self' https: data:",
+  "object-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+].join("; ");
+
+router.use((_req, res, next) => {
+  res.setHeader("Content-Security-Policy", MARKETING_PAGE_CSP);
+  next();
+});
+
 type ListingCard = {
   id: string;
   title: string;

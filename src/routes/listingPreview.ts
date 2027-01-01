@@ -15,6 +15,7 @@ import {
   isAndroidUserAgent,
   isLinkPreviewBot,
   publicListingDescription,
+  serializeJsonLd,
   storeUrlForUserAgent,
 } from "../lib/share-preview.js";
 
@@ -317,7 +318,7 @@ function buildPreviewHtml(opts: {
     ? `<meta property="og:image" content="${escapeHtml(opts.imageUrl)}" />`
     : "";
   const canonical = publicUrl(`/listings/${opts.listingId}`);
-  const jsonLd = JSON.stringify({
+  const jsonLd = serializeJsonLd({
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: opts.pageTitle,
