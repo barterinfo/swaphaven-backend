@@ -1,0 +1,319 @@
+import { Router } from "express";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { db } from "../db/client.js";
+import { listingImagesTable, listingsTable } from "../db/schema/index.js";
+import { env } from "../config/env.js";
+import {
+  CANONICAL_CATEGORIES,
+  categoryFromUrlSlug,
+  categoryUrlSlug,
+} from "../lib/categories.js";
+import { filterListingImageUrls } from "../lib/media.js";
+import { publicUrl } from "../lib/public-site.js";
+import { escapeHtml, storePlatformForUserAgent } from "../lib/share-preview.js";
+import { p } from "../lib/route-helpers.js";
+
+const router = Router();
+
+const LISTING_CARD_LIMIT = 24;
+
+// Listing photos are HTTPS S3/CDN URLs; default Helmet img-src is 'self' only.
+const MARKETING_PAGE_CSP = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "connect-src 'self'",
+  "font-src 'self' https: data:",
+  "frame-ancestors 'self'",
+  "img-src 'self' https: data:",
+  "object-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+].join("; ");
+
+router.use((_req, res, next) => {
+  res.setHeader("Content-Security-Policy", MARKETING_PAGE_CSP);
+  next();
+});
+
+type ListingCard = {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  locationCity: string;
+};
+
+const STYLES = `
+    :root { color-scheme: dark; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0; padding: 0; background: #0f0f12; color: #f5f5f7;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 46rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    nav.top { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin-bottom: 2rem; font-size: 0.9rem; }
+    h1 { font-size: 1.85rem; margin: 0 0 0.75rem; letter-spacing: -0.03em; }
+    h2 { font-size: 1.15rem; margin-top: 2rem; }
+    p, li { color: #d4d4d8; font-size: 0.98rem; }
+    a { color: #a78bfa; }
+    .lead { font-size: 1.05rem; color: #e4e4e7; }
+    .stores { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0 0.5rem; }
+    .store {
+      display: inline-block; padding: 0.7rem 1rem; border-radius: 0.75rem;
+      background: #7c3aed; color: #fff; text-decoration: none; font-weight: 700;
+    }
+    .store:hover { text-decoration: none; filter: brightness(1.08); }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin-top: 1rem; }
+    @media (min-width: 640px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .card { color: inherit; text-decoration: none; }
+    .card img, .card .ph {
+      width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.75rem;
+      background: #27272a; display: block;
+    }
+    .card span { display: block; margin-top: 0.4rem; font-size: 0.88rem; font-weight: 600; }
+    .card small { display: block; color: #a1a1aa; font-size: 0.78rem; }
+    .cats { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
+    .cats a {
+      display: inline-block; padding: 0.35rem 0.7rem; border-radius: 999px;
+      border: 1px solid #3f3f46; color: #e4e4e7; text-decoration: none; font-size: 0.85rem;
+    }
+    footer { margin-top: 2.5rem; color: #a1a1aa; font-size: 0.85rem; }
+    footer a { color: #a1a1aa; }
+`;
+
+function storeButtons(platform: "ios" | "android" | "both"): string {
+  const ios = platform === "android" ? null : env.IOS_APP_STORE_URL;
+  const android = platform === "ios" ? null : env.ANDROID_PLAY_STORE_URL;
+  const buttons: string[] = [];
+  if (ios) {
+    buttons.push(`<a class="store" href="${escapeHtml(ios)}" rel="noopener noreferrer">App Store</a>`);
+  }
+  if (android) {
+    buttons.push(`<a class="store" href="${escapeHtml(android)}" rel="noopener noreferrer">Google Play</a>`);
+  }
+  return buttons.length ? `<div class="stores">${buttons.join("")}</div>` : "";
+}
+
+function requestPlatform(userAgent: string | undefined): "ios" | "android" | "both" {
+  return storePlatformForUserAgent(String(userAgent ?? ""));
+}
+
+function categoryListHtml(): string {
+  const items = CANONICAL_CATEGORIES.map(
+    (c) =>
+      `<li><a href="/trade/${escapeHtml(categoryUrlSlug(c.slug))}">${escapeHtml(c.name)}</a></li>`,
+  ).join("");
+  return `<ul class="cats">${items}</ul>`;
+}
+
+function listingCardsHtml(items: ListingCard[]): string {
+  if (!items.length) return "";
+  const cards = items
+    .map((item) => {
+      const photo = item.imageUrl
+        ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" />`
+        : `<div class="ph" aria-hidden="true"></div>`;
+      const area = item.locationCity.trim() || "Singapore";
+      return `<a class="card" href="/listings/${escapeHtml(item.id)}">
+  ${photo}
+  <span>${escapeHtml(item.title)}</span>
+  <small>${escapeHtml(area)}</small>
+</a>`;
+    })
+    .join("");
+  return `<div class="cards">${cards}</div>`;
+}
+
+function pageHtml(opts: {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  robots: string;
+  bodyHtml: string;
+  platform: "ios" | "android" | "both";
+}): string {
+  const canonical = publicUrl(opts.canonicalPath);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(opts.title)}</title>
+  <meta name="description" content="${escapeHtml(opts.description)}" />
+  <meta name="robots" content="${escapeHtml(opts.robots)}" />
+  <link rel="canonical" href="${escapeHtml(canonical)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${escapeHtml(opts.title)}" />
+  <meta property="og:description" content="${escapeHtml(opts.description)}" />
+  <meta property="og:url" content="${escapeHtml(canonical)}" />
+  <style>${STYLES}</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="top" aria-label="Barter pages">
+      <a href="/">Home</a>
+      <a href="/how-it-works">How it works</a>
+      <a href="/trade-in-singapore">Trade in Singapore</a>
+      <a href="/free-items">Free items</a>
+    </nav>
+    ${opts.bodyHtml}
+    ${storeButtons(opts.platform)}
+    <footer>
+      <a href="/">Home</a> ·
+      <a href="/privacy">Privacy</a> ·
+      <a href="/terms">Terms</a> ·
+      <a href="/delete-account">Delete account</a>
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+async function loadListingCards(opts: {
+  categoryId?: string;
+  giveawayOnly?: boolean;
+}): Promise<ListingCard[]> {
+  const cover = db
+    .selectDistinctOn([listingImagesTable.listingId], {
+      listingId: listingImagesTable.listingId,
+      url: listingImagesTable.url,
+    })
+    .from(listingImagesTable)
+    .orderBy(asc(listingImagesTable.listingId), asc(listingImagesTable.position))
+    .as("cover");
+
+  const conditions = [eq(listingsTable.status, "active")];
+  if (opts.categoryId) conditions.push(eq(listingsTable.categoryId, opts.categoryId));
+  if (opts.giveawayOnly) conditions.push(eq(listingsTable.isGiveaway, true));
+
+  const rows = await db
+    .select({
+      id: listingsTable.id,
+      title: listingsTable.title,
+      locationCity: listingsTable.locationCity,
+      imageUrl: cover.url,
+    })
+    .from(listingsTable)
+    .leftJoin(cover, eq(cover.listingId, listingsTable.id))
+    .where(and(...conditions))
+    .orderBy(desc(listingsTable.createdAt))
+    .limit(LISTING_CARD_LIMIT);
+
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    locationCity: row.locationCity,
+    imageUrl: row.imageUrl ? (filterListingImageUrls([row.imageUrl])[0] ?? null) : null,
+  }));
+}
+
+router.get("/how-it-works", (req, res) => {
+  res.type("html").send(
+    pageHtml({
+      title: "How to trade items in Singapore · Barter",
+      description:
+        "List what you have, say what you want back, find nearby items, make an offer, and meet locally. Barter is the exchange app for unused items in Singapore.",
+      canonicalPath: "/how-it-works",
+      robots: "index, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
+      bodyHtml: `
+    <h1>How Barter works</h1>
+    <p class="lead">Barter is the app for trading unused items with people nearby in Singapore. Make your unused item your currency.</p>
+    <h2>1. List what you have</h2>
+    <p>Add photos, condition, and a public area. Other traders see the item and a nearby place name, not a street address.</p>
+    <h2>2. Say what you want back</h2>
+    <p>Pick the categories you want in exchange. A small cash top-up can even a trade when values differ.</p>
+    <h2>3. Find nearby items</h2>
+    <p>Swipe listings or open Nearby to see preloved items around you.</p>
+    <h2>4. Make an offer</h2>
+    <p>Offer one item or a bundle from your closet. Chat opens after you are aligned.</p>
+    <h2>5. Meet locally</h2>
+    <p>Arrange a public meetup, complete the trade, and leave a sealed review. No shipping.</p>
+    <p>Next: <a href="/trade-in-singapore">Trade in Singapore</a> · <a href="/free-items">Free items</a></p>
+`,
+    }),
+  );
+});
+
+router.get("/trade-in-singapore", (req, res) => {
+  res.type("html").send(
+    pageHtml({
+      title: "Trade items in Singapore · Barter app",
+      description:
+        "Trade, exchange, or give away unused and preloved items nearby in Singapore. Browse every Barter category and download the iOS and Android apps.",
+      canonicalPath: "/trade-in-singapore",
+      robots: "index, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
+      bodyHtml: `
+    <h1>Trade and exchange items in Singapore</h1>
+    <p class="lead">Barter is a Singapore trade app for unused and preloved items. List what you have, find nearby items, and meet locally.</p>
+    <p>People use Barter to trade clothing, electronics, furniture, books, baby items, and more. The unused item is what you bring to the exchange.</p>
+    <h2>Nearby and local meetups</h2>
+    <p>Nearby shows listings around your area. After an offer is accepted, you arrange a public meetup. Barter does not ship items.</p>
+    <h2>If you searched for a way to resell</h2>
+    <p>Some people look up reselling when they want an unused item gone. On Barter the path is to trade it or give it away, so the item stays in use without a cash sale first.</p>
+    <h2>Browse by category</h2>
+    ${categoryListHtml()}
+    <p>Also see <a href="/how-it-works">how trading works</a> and <a href="/free-items">free items</a>.</p>
+`,
+    }),
+  );
+});
+
+router.get("/free-items", async (req, res) => {
+  const items = await loadListingCards({ giveawayOnly: true });
+  const list = items.length
+    ? listingCardsHtml(items)
+    : `<p>No free items are listed right now. Open Barter to give something away or check back later.</p>`;
+
+  res.type("html").send(
+    pageHtml({
+      title: "Free items in Singapore · Barter",
+      description:
+        "Find free items nearby in Singapore. Barter giveaways let people pass unused items on without a trade.",
+      canonicalPath: "/free-items",
+      robots: items.length ? "index, follow" : "noindex, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
+      bodyHtml: `
+    <h1>Free items in Singapore</h1>
+    <p class="lead">Giveaways on Barter are unused items people want to pass on. Open a listing, then continue in the app to arrange a local pickup.</p>
+    ${list}
+    <p>Looking to trade instead? See <a href="/trade-in-singapore">trade in Singapore</a> or <a href="/how-it-works">how it works</a>.</p>
+`,
+    }),
+  );
+});
+
+router.get("/trade/:slug", async (req, res) => {
+  const slug = p(req.params["slug"]);
+  const category = categoryFromUrlSlug(slug);
+  if (!category) {
+    return res.status(404).type("html").send("<!DOCTYPE html><title>Not found</title><h1>Category not found</h1>");
+  }
+
+  const items = await loadListingCards({ categoryId: category.id });
+  const urlSlug = categoryUrlSlug(category.slug);
+  const name = category.name;
+  const list = items.length
+    ? listingCardsHtml(items)
+    : `<p>No active ${escapeHtml(name.toLowerCase())} listings right now. Download Barter to list one, or browse <a href="/trade-in-singapore">all categories</a>.</p>`;
+
+  return res.type("html").send(
+    pageHtml({
+      title: `Trade ${name.toLowerCase()} items in Singapore · Barter`,
+      description: `Trade unused and preloved ${name.toLowerCase()} items nearby in Singapore. Browse current Barter listings and continue in the app.`,
+      canonicalPath: `/trade/${urlSlug}`,
+      robots: items.length ? "index, follow" : "noindex, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
+      bodyHtml: `
+    <h1>Trade ${escapeHtml(name.toLowerCase())} items in Singapore</h1>
+    <p class="lead">Preloved ${escapeHtml(name.toLowerCase())} listings on Barter. Open an item, then trade in the app with someone nearby.</p>
+    ${list}
+    <h2>Other categories</h2>
+    ${categoryListHtml()}
+    <p><a href="/trade-in-singapore">Trade in Singapore</a> · <a href="/how-it-works">How it works</a></p>
+`,
+    }),
+  );
+});
+
+export default router;

@@ -4,7 +4,9 @@ import { db } from "../db/client.js";
 import { listingsTable, listingImagesTable } from "../db/schema/index.js";
 import { env } from "../config/env.js";
 import { isUuid } from "../lib/barter-listing.js";
+import { categoryById, categoryUrlSlug } from "../lib/categories.js";
 import { filterListingImageUrls } from "../lib/media.js";
+import { publicUrl } from "../lib/public-site.js";
 import { p } from "../lib/route-helpers.js";
 import {
   SHARE_PREVIEW_CSP,
@@ -13,6 +15,7 @@ import {
   isAndroidUserAgent,
   isLinkPreviewBot,
   publicListingDescription,
+  serializeJsonLd,
   storeUrlForUserAgent,
 } from "../lib/share-preview.js";
 
@@ -96,15 +99,20 @@ function buildStoreActions(opts: {
   androidStoreUrl: string | null;
 }): string {
   if (opts.openAppUrl) {
-    let html = `<a class="btn btn--primary" href="${escapeHtml(opts.openAppUrl)}">Open in Barter</a>`;
-    if (opts.storeUrl) {
-      html += `<a class="btn btn--ghost" href="${escapeHtml(opts.storeUrl)}">Get the app</a>`;
-    }
-    return `<div class="actions">${html}</div>`;
+    const playHref = opts.androidStoreUrl;
+    const play = playHref
+      ? `<div class="stores">${buildStoreButton({
+          href: playHref,
+          label: "Google Play",
+          sublabel: "Get it on",
+          icon: ICON_PLAY,
+          className: "store-btn--google",
+        })}</div>`
+      : "";
+    return `<div class="actions"><a class="btn btn--primary" href="${escapeHtml(opts.openAppUrl)}">Open in Barter</a></div>${play}`;
   }
 
   if (opts.storeUrl) {
-    // Single-store mobile handoff (rare here — iOS usually redirects).
     const isApple = /apps\.apple\.com/i.test(opts.storeUrl);
     return `<div class="stores">${buildStoreButton({
       href: opts.storeUrl,
@@ -279,11 +287,21 @@ function mosaicScript(pool: SpotlightItem[]): string {
 </script>`;
 }
 
+function conditionLabel(condition: string): string {
+  return condition.replaceAll("_", " ");
+}
+
 function buildPreviewHtml(opts: {
   title: string;
+  pageTitle: string;
   description: string;
   imageUrl: string | null;
   listingId: string;
+  robots: string;
+  locationLabel: string;
+  categoryName: string | null;
+  categoryHref: string | null;
+  condition: string;
   storeUrl: string | null;
   openAppUrl: string | null;
   iosStoreUrl: string | null;
@@ -292,13 +310,33 @@ function buildPreviewHtml(opts: {
   mosaicItems: SpotlightItem[];
 }): string {
   const title = escapeHtml(opts.title);
+  const pageTitle = escapeHtml(opts.pageTitle);
   const description = escapeHtml(
     publicListingDescription(opts.description) || "Check out this item on Barter.",
   );
   const imageMeta = opts.imageUrl
     ? `<meta property="og:image" content="${escapeHtml(opts.imageUrl)}" />`
     : "";
-  const canonical = `https://www.bartersg.com/listings/${escapeHtml(opts.listingId)}`;
+  const canonical = publicUrl(`/listings/${opts.listingId}`);
+  const jsonLd = serializeJsonLd({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: opts.pageTitle,
+    description: publicListingDescription(opts.description) || "Check out this item on Barter.",
+    url: canonical,
+    ...(opts.imageUrl ? { image: opts.imageUrl } : {}),
+  });
+  const facts = [
+    opts.categoryName,
+    conditionLabel(opts.condition),
+    opts.locationLabel,
+  ]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map((value) => escapeHtml(value))
+    .join(" · ");
+  const categoryLink = opts.categoryHref && opts.categoryName
+    ? `<p class="hint"><a href="${escapeHtml(opts.categoryHref)}">More ${escapeHtml(opts.categoryName)} trades</a></p>`
+    : "";
   const autoTarget = opts.openAppUrl ?? null;
   const autoOpen = autoTarget
     ? `<meta http-equiv="refresh" content="0;url=${escapeHtml(autoTarget)}" />
@@ -314,16 +352,19 @@ function buildPreviewHtml(opts: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title} · Barter</title>
+  <title>${pageTitle}</title>
   <meta name="description" content="${description}" />
+  <meta name="robots" content="${escapeHtml(opts.robots)}" />
+  <link rel="canonical" href="${escapeHtml(canonical)}" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${description}" />
-  <meta property="og:url" content="${canonical}" />
+  <meta property="og:url" content="${escapeHtml(canonical)}" />
   ${imageMeta}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${title}" />
   <meta name="twitter:description" content="${description}" />
+  <script type="application/ld+json">${jsonLd}</script>
   ${autoOpen}
   <style>
     :root {
@@ -579,7 +620,9 @@ function buildPreviewHtml(opts: {
       <div class="hero__copy">
         <span class="eyebrow">On Barter now</span>
         <h1>${title}</h1>
+        ${facts ? `<p class="hint">${facts}</p>` : ""}
         <p class="desc">${description}</p>
+        ${categoryLink}
         ${actions}
       </div>
     </section>
@@ -607,7 +650,15 @@ router.get("/:listingId", async (req, res) => {
 
   const listing = await db.query.listingsTable.findFirst({
     where: and(eq(listingsTable.id, listingId), ne(listingsTable.status, "deleted")),
-    columns: { id: true, title: true, description: true },
+    columns: {
+      id: true,
+      title: true,
+      description: true,
+      status: true,
+      locationCity: true,
+      condition: true,
+      categoryId: true,
+    },
   });
 
   if (!listing) {
@@ -635,19 +686,23 @@ router.get("/:listingId", async (req, res) => {
   const iosStoreUrl = env.IOS_APP_STORE_URL ?? null;
   const androidStoreUrl = env.ANDROID_PLAY_STORE_URL ?? null;
 
-  // iOS still goes to the App Store when Universal Links did not intercept.
-  // Android must not 302 to Play — that skips the installed app entirely.
-  if (storeUrl && !android && !isLinkPreviewBot(ua)) {
-    return res.redirect(302, storeUrl);
-  }
+  const locationLabel = listing.locationCity.trim() || "Singapore";
+  const category = categoryById(listing.categoryId);
+  const pageTitle = `${listing.title} · Trade in ${locationLabel} · Barter`;
 
   res.setHeader("Content-Security-Policy", SHARE_PREVIEW_CSP);
   return res.type("html").send(
     buildPreviewHtml({
       title: listing.title,
+      pageTitle,
       description: listing.description,
       imageUrl,
       listingId: listing.id,
+      robots: listing.status === "active" ? "index, follow" : "noindex, follow",
+      locationLabel,
+      categoryName: category?.name ?? null,
+      categoryHref: category ? `/trade/${categoryUrlSlug(category.slug)}` : null,
+      condition: listing.condition,
       storeUrl,
       openAppUrl,
       iosStoreUrl,

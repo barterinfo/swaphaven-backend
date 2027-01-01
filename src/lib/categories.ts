@@ -26,3 +26,18 @@ export type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
 export function categoryIdBySlug(slug: string): string | undefined {
   return CANONICAL_CATEGORIES.find((c) => c.slug === slug)?.id;
 }
+
+/** Public URL slug: `baby_kids` → `baby-kids`. */
+export function categoryUrlSlug(dbSlug: string): string {
+  return dbSlug.replaceAll("_", "-");
+}
+
+export function categoryFromUrlSlug(urlSlug: string): CanonicalCategory | undefined {
+  const dbSlug = urlSlug.replaceAll("-", "_");
+  return CANONICAL_CATEGORIES.find((c) => c.slug === dbSlug);
+}
+
+export function categoryById(id: string | null | undefined): CanonicalCategory | undefined {
+  if (!id) return undefined;
+  return CANONICAL_CATEGORIES.find((c) => c.id === id);
+}

@@ -11,6 +11,14 @@ describe("GET /", () => {
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
     expect(res.text).toContain("Don’t sell first. Swap first.");
+    expect(res.text).toContain("<title>Barter · Trade and exchange items in Singapore</title>");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/"');
+    expect(res.text).toContain("application/ld+json");
+    expect(res.text).toContain('"@type":"MobileApplication"');
+    expect(res.text).toContain("Trade, exchange, or give away unused and preloved items nearby in Singapore.");
+    expect(res.text).toContain('href="/how-it-works"');
+    expect(res.text).toContain('href="/trade-in-singapore"');
+    expect(res.text).toContain('href="/free-items"');
     expect(res.text).toContain("Download the app");
     expect(res.text).toContain("Download Barter and trade what you have.");
     expect(res.text).toContain("App Store");
@@ -39,6 +47,38 @@ describe("GET /", () => {
     expect(res.text).toContain('id="chat"');
     expect(res.text).toContain("Interested → make an offer");
     expect(res.text).toContain("Bugis MRT");
+  });
+
+  it("shows only the App Store button on iPhone", async () => {
+    const res = await request(app)
+      .get("/")
+      .set("Accept", "text/html,application/xhtml+xml")
+      .set(
+        "User-Agent",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      );
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("App Store");
+    expect(res.text).toContain("store-btn--apple");
+    expect(res.text).not.toContain("Google Play");
+    expect(res.text).not.toContain("store-btn--google");
+  });
+
+  it("shows only the Google Play button on Android", async () => {
+    const res = await request(app)
+      .get("/")
+      .set("Accept", "text/html,application/xhtml+xml")
+      .set(
+        "User-Agent",
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36",
+      );
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("Google Play");
+    expect(res.text).toContain("store-btn--google");
+    expect(res.text).not.toContain("App Store");
+    expect(res.text).not.toContain("store-btn--apple");
   });
 
   it("serves landing CSS and JS as static assets", async () => {

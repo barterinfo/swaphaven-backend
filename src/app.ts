@@ -31,6 +31,8 @@ import profilePreviewRouter from "./routes/profilePreview.js";
 import savedRouter from "./routes/saved.js";
 import legalRouter from "./routes/legal.js";
 import landingRouter from "./routes/landing.js";
+import seoRouter from "./routes/seo.js";
+import marketingPagesRouter from "./routes/marketingPages.js";
 import barterAiRouter from "./routes/barterAi.js";
 import askRouter from "./routes/ask.js";
 import safetyRouter from "./routes/safety.js";
@@ -102,6 +104,8 @@ export function createApp(): express.Express {
   }));
 
   // ─── Health checks (before rate limits — Railway / probes must not throw) ─────
+  // Crawl files before landing so /robots.txt and /sitemap.xml are not swallowed.
+  app.use("/", seoRouter);
   app.use("/", landingRouter);
 
   app.get("/health", (_req, res) => res.redirect(307, "/api/healthz"));
@@ -181,6 +185,7 @@ export function createApp(): express.Express {
   app.use("/inbox", inboxEmailDeepLinkRouter);
   app.use("/listings", listingPreviewRouter);
   app.use("/users", profilePreviewRouter);
+  app.use(marketingPagesRouter);
   app.use(legalRouter);
 
   // ─── Routes ───────────────────────────────────────────────────────────────────

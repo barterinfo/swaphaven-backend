@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { env } from "../config/env.js";
+import { storePlatformForUserAgent } from "../lib/share-preview.js";
 
 const router = Router();
 
@@ -313,28 +314,38 @@ function chatSceneBody(): string {
     </div>`;
 }
 
-function buildLandingHtml(): string {
+function buildLandingHtml(platform: "ios" | "android" | "both"): string {
   const iosUrl = env.IOS_APP_STORE_URL ?? null;
   const androidUrl = env.ANDROID_PLAY_STORE_URL ?? null;
+  const showIos = platform !== "android";
+  const showAndroid = platform !== "ios";
 
-  const iosButton = buildStoreButton({
-    href: iosUrl,
-    label: "App Store",
-    sublabel: "Download on the",
-    className: "store-btn--apple",
-    icon: ICON_APPLE,
-  });
+  const iosButton = showIos
+    ? buildStoreButton({
+        href: iosUrl,
+        label: "App Store",
+        sublabel: "Download on the",
+        className: "store-btn--apple",
+        icon: ICON_APPLE,
+      })
+    : "";
 
-  const androidButton = buildStoreButton({
-    href: androidUrl,
-    label: "Google Play",
-    sublabel: "Get it on",
-    className: "store-btn--google",
-    icon: ICON_PLAY,
-  });
+  const androidButton = showAndroid
+    ? buildStoreButton({
+        href: androidUrl,
+        label: "Google Play",
+        sublabel: "Get it on",
+        className: "store-btn--google",
+        icon: ICON_PLAY,
+      })
+    : "";
 
-  const iosPill = buildStorePill({ href: iosUrl, label: "App Store", icon: ICON_APPLE_SM });
-  const androidPill = buildStorePill({ href: androidUrl, label: "Google Play", icon: ICON_PLAY_SM });
+  const iosPill = showIos
+    ? buildStorePill({ href: iosUrl, label: "App Store", icon: ICON_APPLE_SM })
+    : "";
+  const androidPill = showAndroid
+    ? buildStorePill({ href: androidUrl, label: "Google Play", icon: ICON_PLAY_SM })
+    : "";
 
   const heroPhone = phoneChrome({
     pill: "Swipe",
@@ -386,17 +397,36 @@ function buildLandingHtml(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Barter · Trade what you have</title>
-  <meta name="description" content="Don’t sell first. Swap first. Download Barter for iOS and Android — swipe nearby items, make offers from your closet, and meet up locally." />
+  <title>Barter · Trade and exchange items in Singapore</title>
+  <meta name="description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
   <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.bartersg.com/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Barter · Don’t sell first. Swap first." />
-  <meta property="og:description" content="List what you have. Say what you want back. Meet nearby. Free on iOS and Android." />
+  <meta property="og:title" content="Barter · Trade and exchange items in Singapore" />
+  <meta property="og:description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
   <meta property="og:url" content="https://www.bartersg.com/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Barter · Trade what you have" />
-  <meta name="twitter:description" content="Don’t sell first. Swap first. Download Barter for iOS and Android." />
+  <meta name="twitter:title" content="Barter · Trade and exchange items in Singapore" />
+  <meta name="twitter:description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
   <link rel="stylesheet" href="/landing/landing.css" />
+  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "Barter",
+        url: "https://www.bartersg.com",
+      },
+      {
+        "@type": "MobileApplication",
+        name: "Barter",
+        operatingSystem: "iOS, Android",
+        applicationCategory: "ShoppingApplication",
+        url: "https://www.bartersg.com",
+        downloadUrl: [iosUrl, androidUrl].filter(Boolean),
+      },
+    ],
+  })}</script>
 </head>
 <body>
   <div class="bg" aria-hidden="true">
@@ -441,7 +471,7 @@ function buildLandingHtml(): string {
           <span class="section__eyebrow">Free on iOS &amp; Android</span>
         </div>
         <h1>Don’t sell first. Swap first.</h1>
-        <p class="hero__tagline">List what you have. Say what you want back. Meet nearby.</p>
+        <p class="hero__tagline">Trade, exchange, or give away unused and preloved items nearby in Singapore. List what you have. Say what you want back. Meet nearby.</p>
         <div class="stores" aria-label="Download the app">
           ${iosButton}
           ${androidButton}
@@ -647,6 +677,14 @@ function buildLandingHtml(): string {
     </section>
 
     <footer>
+      <a href="/how-it-works">How it works</a><span class="sep">·</span>
+      <a href="/trade-in-singapore">Trade in Singapore</a><span class="sep">·</span>
+      <a href="/free-items">Free items</a><span class="sep">·</span>
+      <a href="/trade/clothing">Clothing</a><span class="sep">·</span>
+      <a href="/trade/electronics">Electronics</a><span class="sep">·</span>
+      <a href="/trade/furniture">Furniture</a><span class="sep">·</span>
+      <a href="/trade/books">Books</a><span class="sep">·</span>
+      <a href="/trade/baby-kids">Baby &amp; Kids</a><span class="sep">·</span>
       <a href="/privacy">Privacy</a><span class="sep">·</span>
       <a href="/terms">Terms</a><span class="sep">·</span>
       <a href="/delete-account">Delete account</a><span class="sep">·</span>
@@ -687,7 +725,8 @@ router.get("/", (req, res) => {
       "style-src 'self' 'unsafe-inline'",
     ].join("; "),
   );
-  return res.type("html").send(buildLandingHtml());
+  const platform = storePlatformForUserAgent(String(req.headers["user-agent"] ?? ""));
+  return res.type("html").send(buildLandingHtml(platform));
 });
 
 export default router;

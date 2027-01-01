@@ -23,6 +23,13 @@ export function isAppleMobileUserAgent(ua: string): boolean {
   return /iphone|ipad|ipod/i.test(ua);
 }
 
+/** Which store buttons a browser should see. Desktop keeps both. */
+export function storePlatformForUserAgent(ua: string): "ios" | "android" | "both" {
+  if (isAppleMobileUserAgent(ua)) return "ios";
+  if (isAndroidUserAgent(ua)) return "android";
+  return "both";
+}
+
 export function storeUrlForUserAgent(ua: string): string | null {
   if (isAppleMobileUserAgent(ua)) {
     return env.IOS_APP_STORE_URL ?? null;
@@ -57,6 +64,11 @@ export function publicListingDescription(description: string): string {
     .replace(/\s*Listed\s+\d{4}-\d{2}-\d{2}\.?\s*$/i, "")
     .replace(/\s*Ref\s+\d+\.?\s*$/i, "")
     .trim();
+}
+
+/** Keep JSON-LD inside a script tag even when listing text contains `<`. */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 /** Helmet's production CSP blocks inline scripts; share pages need them to hand off. */

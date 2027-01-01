@@ -31,10 +31,12 @@ const STYLES = `
 function buildLegalPageHtml(opts: {
   title: string;
   description: string;
+  canonicalPath: string;
   bodyHtml: string;
   lastUpdated?: string;
 }): string {
   const lastUpdated = opts.lastUpdated ?? LAST_UPDATED;
+  const canonical = `https://www.bartersg.com${opts.canonicalPath}`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,6 +45,7 @@ function buildLegalPageHtml(opts: {
   <title>${opts.title} · Barter</title>
   <meta name="description" content="${opts.description}" />
   <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="${canonical}" />
   <style>${STYLES}</style>
 </head>
 <body>
@@ -60,6 +63,7 @@ function buildPrivacyPolicyHtml(): string {
     title: "Privacy Policy",
     description:
       "How Barter collects, uses, discloses, protects, and retains personal data under Singapore's PDPA.",
+    canonicalPath: "/privacy",
     lastUpdated: PRIVACY_LAST_UPDATED,
     bodyHtml: `
     <p>This Privacy Policy explains how Barter ("Barter", "we", "us") collects, uses, discloses,
@@ -241,6 +245,7 @@ function buildTermsHtml(): string {
   return buildLegalPageHtml({
     title: "Terms and Conditions",
     description: "Barter's terms and conditions, including your responsibility as a user of the app.",
+    canonicalPath: "/terms",
     bodyHtml: `
     <p>These Terms and Conditions ("Terms") govern your access to and use of Barter ("Barter",
     "the app", "we", "us"). By creating an account or using the app, you agree to be bound by
@@ -329,6 +334,7 @@ function buildDeleteAccountHtml(): string {
     title: "How do I delete my Barter account?",
     description:
       "Step-by-step instructions to delete your Barter account in the app, and what happens to your data.",
+    canonicalPath: "/delete-account",
     lastUpdated: PRIVACY_LAST_UPDATED,
     bodyHtml: `
     <p>You can delete your Barter account yourself in the app. The active-account
