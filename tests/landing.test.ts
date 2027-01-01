@@ -11,6 +11,14 @@ describe("GET /", () => {
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
     expect(res.text).toContain("Don’t sell first. Swap first.");
+    expect(res.text).toContain("<title>Barter · Trade and exchange items in Singapore</title>");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/"');
+    expect(res.text).toContain("application/ld+json");
+    expect(res.text).toContain('"@type":"MobileApplication"');
+    expect(res.text).toContain("Trade, exchange, or give away unused and preloved items nearby in Singapore.");
+    expect(res.text).toContain('href="/how-it-works"');
+    expect(res.text).toContain('href="/trade-in-singapore"');
+    expect(res.text).toContain('href="/free-items"');
     expect(res.text).toContain("Download the app");
     expect(res.text).toContain("Download Barter and trade what you have.");
     expect(res.text).toContain("App Store");

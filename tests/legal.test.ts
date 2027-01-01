@@ -17,6 +17,7 @@ describe("GET /privacy", () => {
     expect(res.text).toContain("support@bartersg.com");
     expect(res.text).toContain("OpenAI");
     expect(res.text).toContain("Google Firebase");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/privacy"');
   });
 });
 
@@ -29,6 +30,7 @@ describe("GET /terms", () => {
     expect(res.text).toContain("Terms and Conditions");
     expect(res.text).toContain("Your Responsibility &amp; Assumption of Risk");
     expect(res.text).toContain("Limitation of Liability");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/terms"');
   });
 });
 
@@ -43,5 +45,6 @@ describe("GET /delete-account", () => {
     expect(res.text).toContain("This cannot be undone");
     expect(res.text).toContain("Uploaded images");
     expect(res.text).toContain("support@bartersg.com");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/delete-account"');
   });
 });

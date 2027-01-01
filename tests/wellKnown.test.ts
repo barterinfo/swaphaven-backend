@@ -15,7 +15,13 @@ describe("GET /.well-known/apple-app-site-association", () => {
         apps: [],
         details: [
           {
-            paths: ["/listings/*", "/users/*"],
+            paths: [
+              "/listings/*",
+              "/users/*",
+              "/inbox/offers/*",
+              "/inbox/chats/*",
+              "/inbox/listings/*",
+            ],
           },
         ],
       },
@@ -57,6 +63,9 @@ describe("GET /listings/:listingId", () => {
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
     expect(res.text).toContain("Vintage Camera Share Preview");
+    expect(res.text).toContain("Trade in ");
+    expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/listings/' + listing.id + '"');
+    expect(res.text).toContain('name="robots" content="index, follow"');
     expect(res.text).toContain('property="og:title"');
     expect(res.text).toContain("A lovely film camera for trades.");
     expect(res.text).not.toContain("Listed 2026-09-08");
@@ -158,6 +167,26 @@ describe("GET /listings/:listingId", () => {
     expect(res.text).toContain("S.browser_fallback_url=");
     expect(res.text).toContain("play.google.com");
   });
+
+  it("serves listing HTML to iPhone browsers instead of redirecting to the App Store", async () => {
+    const { accessToken } = await registerUser();
+    const listing = await createListing(accessToken, {
+      title: "iPhone Listing Preview",
+    });
+
+    const res = await request(app)
+      .get(`/listings/${listing.id}`)
+      .set(
+        "User-Agent",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.location).toBeUndefined();
+    expect(res.headers["content-type"]).toMatch(/text\/html/);
+    expect(res.text).toContain("iPhone Listing Preview");
+    expect(res.text).toContain(`rel="canonical" href="https://www.bartersg.com/listings/${listing.id}"`);
+  });
 });
 
 describe("GET /users/:userId", () => {
@@ -175,6 +204,7 @@ describe("GET /users/:userId", () => {
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
     expect(res.text).toContain("Share Profile User");
+    expect(res.text).toContain('name="robots" content="noindex, follow"');
     expect(res.text).toContain('property="og:title"');
   });
 

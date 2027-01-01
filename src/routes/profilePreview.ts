@@ -46,6 +46,7 @@ function buildPreviewHtml(opts: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${title} · Barter</title>
+  <meta name="robots" content="noindex, follow" />
   <meta property="og:type" content="profile" />
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${description}" />
