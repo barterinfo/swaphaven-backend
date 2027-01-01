@@ -397,17 +397,17 @@ function buildLandingHtml(platform: "ios" | "android" | "both"): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Barter · Trade and exchange items in Singapore</title>
-  <meta name="description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
+  <title>Barter app Singapore · Trade unused items nearby</title>
+  <meta name="description" content="Barter is a Singapore app for trading unused and preloved items nearby. List what you have, say what you want back, and meet locally." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://www.bartersg.com/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Barter · Trade and exchange items in Singapore" />
-  <meta property="og:description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
+  <meta property="og:title" content="Barter app Singapore · Trade unused items nearby" />
+  <meta property="og:description" content="Barter is a Singapore app for trading unused and preloved items nearby. List what you have, say what you want back, and meet locally." />
   <meta property="og:url" content="https://www.bartersg.com/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Barter · Trade and exchange items in Singapore" />
-  <meta name="twitter:description" content="Trade, exchange, or give away unused and preloved items nearby. Free on iOS and Android." />
+  <meta name="twitter:title" content="Barter app Singapore · Trade unused items nearby" />
+  <meta name="twitter:description" content="Barter is a Singapore app for trading unused and preloved items nearby. List what you have, say what you want back, and meet locally." />
   <link rel="stylesheet" href="/landing/landing.css" />
   <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -679,6 +679,7 @@ function buildLandingHtml(platform: "ios" | "android" | "both"): string {
     <footer>
       <a href="/how-it-works">How it works</a><span class="sep">·</span>
       <a href="/trade-in-singapore">Trade in Singapore</a><span class="sep">·</span>
+      <a href="/carousell-alternative">Carousell alternative</a><span class="sep">·</span>
       <a href="/free-items">Free items</a><span class="sep">·</span>
       <a href="/trade/clothing">Clothing</a><span class="sep">·</span>
       <a href="/trade/electronics">Electronics</a><span class="sep">·</span>
