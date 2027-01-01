@@ -223,8 +223,9 @@ router.get("/how-it-works", (req, res) => {
       robots: "index, follow",
       platform: requestPlatform(req.headers["user-agent"]),
       bodyHtml: `
-    <h1>How Barter works</h1>
+    <h1>How to trade items in Singapore</h1>
     <p class="lead">Barter is the app for trading unused items with people nearby in Singapore. Make your unused item your currency.</p>
+    <p>You list what you have, say what you want back, and meet locally. The unused item is what you bring to the trade.</p>
     <h2>1. List what you have</h2>
     <p>Add photos, condition, and a public area. Other traders see the item and a nearby place name, not a street address.</p>
     <h2>2. Say what you want back</h2>
@@ -234,7 +235,7 @@ router.get("/how-it-works", (req, res) => {
     <h2>4. Make an offer</h2>
     <p>Offer one item or a bundle from your closet. Chat opens after you are aligned.</p>
     <h2>5. Meet locally</h2>
-    <p>Arrange a public meetup, complete the trade, and leave a sealed review. No shipping.</p>
+    <p>Arrange a public meetup, often at an MRT station or mall, complete the trade, and leave a sealed review. Barter does not ship items.</p>
     <p>Next: <a href="/trade-in-singapore">Barter app Singapore</a> · <a href="/carousell-alternative">Carousell alternative</a> · <a href="/free-items">Free items</a></p>
 `,
     }),
@@ -259,13 +260,21 @@ router.get("/trade-in-singapore", (req, res) => {
       q: "What can I trade in Singapore?",
       a: "People trade clothing, electronics, furniture, books, baby items, and other unused household goods. Browse the category pages to see current listings.",
     },
+    {
+      q: "Is Barter free to use?",
+      a: "Yes. Download Barter on iOS or Android, list unused items, and trade with people nearby.",
+    },
+    {
+      q: "Can I give an item away for free?",
+      a: "Yes. Some listings are giveaways. Open Free items to see current giveaways, then arrange a local pickup in the app.",
+    },
   ];
 
   res.type("html").send(
     pageHtml({
-      title: "Barter app Singapore · Trade unused items nearby",
+      title: "Trade unused items in Singapore · Barter app",
       description:
-        "Barter is a Singapore app for trading unused and preloved items nearby. List what you have, say what you want back, and meet at a public place.",
+        "Trade unused and preloved items in Singapore with Barter. List what you have, say what you want back, and meet at a public place nearby.",
       canonicalPath: "/trade-in-singapore",
       robots: "index, follow",
       platform: requestPlatform(req.headers["user-agent"]),
@@ -279,20 +288,24 @@ router.get("/trade-in-singapore", (req, res) => {
         })),
       },
       bodyHtml: `
-    <h1>Barter app in Singapore</h1>
+    <h1>Trade unused items in Singapore</h1>
     <p class="lead">Barter is a Singapore trade app for unused and preloved items. List what you have, find nearby items, and meet locally. Make your unused item your currency.</p>
     <p>People use Barter when they want to trade clothing, electronics, furniture, books, baby items, and more. The unused item is what you bring to the exchange.</p>
     <h2>Why nearby trading works in Singapore</h2>
     <p>Singapore is compact, so a local handover is usually a short MRT ride. HDB and condo storage is limited, which is why unused items pile up quickly. Trading nearby lets those items move on without shipping.</p>
+    <h2>What people trade in Singapore</h2>
+    <p>Clothing, electronics, furniture, books, baby and kids items, cameras, sports gear, and household goods are common. Open a category page to see current listings, then continue in the app to make an offer.</p>
     <h2>Nearby listings and public meetups</h2>
     <p>Nearby shows listings around your area. After an offer is accepted, you arrange a public meetup, often at an MRT station or mall. Other traders see a nearby place name, not a street address. Barter does not ship items.</p>
     <h2>How trading works</h2>
-    <p>List what you have, say what you want back, make an offer from your closet, then chat and meet. Read the full steps on <a href="/how-it-works">how Barter works</a>.</p>
+    <p>List what you have, say what you want back, make an offer from your closet, then chat and meet. A small cash top-up can even a trade when values differ. Read the full steps on <a href="/how-it-works">how Barter works</a>.</p>
+    <h2>Stay safe when you meet</h2>
+    <p>Keep the conversation in the app, meet in a public place, and check the item before you complete the trade. Barter does not take in-app payments. You and the other trader arrange the handover in person.</p>
     <h2>Looking for a Carousell alternative?</h2>
     <p>Carousell is built around buying and selling. Barter is for trading unused items with someone nearby. See <a href="/carousell-alternative">Barter as a Carousell alternative</a>.</p>
     <h2>Browse by category</h2>
     ${categoryListHtml()}
-    <h2>Questions about the Barter app in Singapore</h2>
+    <h2>Questions about trading in Singapore</h2>
     <div class="faq">
       ${faqs.map((faq) => `<h3>${escapeHtml(faq.q)}</h3><p>${escapeHtml(faq.a)}</p>`).join("")}
     </div>
@@ -306,15 +319,23 @@ router.get("/carousell-alternative", (req, res) => {
   const faqs = [
     {
       q: "Is Barter a Carousell alternative in Singapore?",
-      a: "Barter is an alternative when you want to trade an unused item instead of listing it for sale. Carousell remains a marketplace for buying and selling.",
+      a: "Barter is an alternative when you want to trade an unused item for something you want back. Carousell remains a marketplace for buying and selling.",
     },
     {
-      q: "Can I still sell on Carousell?",
+      q: "Can I still use Carousell?",
       a: "Yes. Barter does not replace Carousell. Use Barter when you want to trade what you have for something you want back.",
     },
     {
       q: "How is trading on Barter different?",
       a: "You list what you have, say what you want back, offer an item or a bundle, then meet locally. A small cash top-up can even a trade when values differ.",
+    },
+    {
+      q: "Does Barter ship items like some Carousell deals?",
+      a: "No. Barter is for local meetups in Singapore. You arrange a public handover, often at an MRT station or mall.",
+    },
+    {
+      q: "Can I give items away on Barter?",
+      a: "Yes. Some listings are giveaways. See Free items, then arrange pickup in the app.",
     },
   ];
 
@@ -338,12 +359,15 @@ router.get("/carousell-alternative", (req, res) => {
       bodyHtml: `
     <h1>A Carousell alternative for trading in Singapore</h1>
     <p class="lead">Carousell is Singapore’s well-known marketplace for buying and selling. Barter is for people who want to trade an unused item for something they want back.</p>
+    <p>If you searched for a Carousell alternative because you want to trade, Barter is built for that. You list what you have, say what you want back, and meet nearby.</p>
     <h2>When Barter is the better fit</h2>
-    <p>Use Barter when the item still has life left and you would rather trade it than list it for cash. You say what you have and what you want back. The unused item is your currency.</p>
+    <p>Use Barter when the item still has life left and you want to trade it for something else. You say what you have and what you want back. The unused item is your currency. You can offer one item or a bundle from your closet.</p>
     <h2>When Carousell is the better fit</h2>
-    <p>Use Carousell when you want to sell an item for money, or buy something with cash. Barter does not try to be a cash marketplace.</p>
+    <p>Use Carousell when you want to sell an item for money, or buy something with cash. Barter does not try to be a cash marketplace. Many people keep both apps: Carousell for cash deals, Barter for trades.</p>
     <h2>How trading on Barter works</h2>
-    <p>List photos, condition, and a public area. Nearby traders can find the item. You offer one item or a bundle from your closet, chat after you are aligned, then meet at a public place such as an MRT station or mall. Read <a href="/how-it-works">how Barter works</a> or browse <a href="/trade-in-singapore">the Barter app in Singapore</a>.</p>
+    <p>List photos, condition, and a public area. Nearby traders can find the item. You offer one item or a bundle from your closet, chat after you are aligned, then meet at a public place such as an MRT station or mall. Read <a href="/how-it-works">how Barter works</a> or browse <a href="/trade-in-singapore">trade unused items in Singapore</a>.</p>
+    <h2>What stays the same in Singapore</h2>
+    <p>Meet in public, check the item, and keep the chat in the app. Other traders see a nearby place name, not a street address. Barter does not ship items and does not take in-app payments.</p>
     <h2>Questions about Barter and Carousell</h2>
     <div class="faq">
       ${faqs.map((faq) => `<h3>${escapeHtml(faq.q)}</h3><p>${escapeHtml(faq.a)}</p>`).join("")}
@@ -371,7 +395,7 @@ router.get("/free-items", async (req, res) => {
     <h1>Free items in Singapore</h1>
     <p class="lead">Giveaways on Barter are unused items people want to pass on. Open a listing, then continue in the app to arrange a local pickup.</p>
     ${list}
-    <p>Looking to trade instead? See <a href="/trade-in-singapore">the Barter app in Singapore</a> or <a href="/how-it-works">how it works</a>.</p>
+    <p>Looking to trade instead? See <a href="/trade-in-singapore">trade unused items in Singapore</a> or <a href="/how-it-works">how it works</a>.</p>
 `,
     }),
   );
