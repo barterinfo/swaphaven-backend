@@ -10,7 +10,7 @@ import {
 } from "../lib/categories.js";
 import { filterListingImageUrls } from "../lib/media.js";
 import { publicUrl } from "../lib/public-site.js";
-import { escapeHtml } from "../lib/share-preview.js";
+import { escapeHtml, storePlatformForUserAgent } from "../lib/share-preview.js";
 import { p } from "../lib/route-helpers.js";
 
 const router = Router();
@@ -62,9 +62,9 @@ const STYLES = `
     footer a { color: #a1a1aa; }
 `;
 
-function storeButtons(): string {
-  const ios = env.IOS_APP_STORE_URL;
-  const android = env.ANDROID_PLAY_STORE_URL;
+function storeButtons(platform: "ios" | "android" | "both"): string {
+  const ios = platform === "android" ? null : env.IOS_APP_STORE_URL;
+  const android = platform === "ios" ? null : env.ANDROID_PLAY_STORE_URL;
   const buttons: string[] = [];
   if (ios) {
     buttons.push(`<a class="store" href="${escapeHtml(ios)}" rel="noopener noreferrer">App Store</a>`);
@@ -73,6 +73,10 @@ function storeButtons(): string {
     buttons.push(`<a class="store" href="${escapeHtml(android)}" rel="noopener noreferrer">Google Play</a>`);
   }
   return buttons.length ? `<div class="stores">${buttons.join("")}</div>` : "";
+}
+
+function requestPlatform(userAgent: string | undefined): "ios" | "android" | "both" {
+  return storePlatformForUserAgent(String(userAgent ?? ""));
 }
 
 function categoryListHtml(): string {
@@ -107,6 +111,7 @@ function pageHtml(opts: {
   canonicalPath: string;
   robots: string;
   bodyHtml: string;
+  platform: "ios" | "android" | "both";
 }): string {
   const canonical = publicUrl(opts.canonicalPath);
   return `<!DOCTYPE html>
@@ -133,7 +138,7 @@ function pageHtml(opts: {
       <a href="/free-items">Free items</a>
     </nav>
     ${opts.bodyHtml}
-    ${storeButtons()}
+    ${storeButtons(opts.platform)}
     <footer>
       <a href="/">Home</a> ·
       <a href="/privacy">Privacy</a> ·
@@ -183,7 +188,7 @@ async function loadListingCards(opts: {
   }));
 }
 
-router.get("/how-it-works", (_req, res) => {
+router.get("/how-it-works", (req, res) => {
   res.type("html").send(
     pageHtml({
       title: "How to trade items in Singapore · Barter",
@@ -191,6 +196,7 @@ router.get("/how-it-works", (_req, res) => {
         "List what you have, say what you want back, find nearby items, make an offer, and meet locally. Barter is the exchange app for unused items in Singapore.",
       canonicalPath: "/how-it-works",
       robots: "index, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
       bodyHtml: `
     <h1>How Barter works</h1>
     <p class="lead">Barter is the app for trading unused items with people nearby in Singapore. Make your unused item your currency.</p>
@@ -210,7 +216,7 @@ router.get("/how-it-works", (_req, res) => {
   );
 });
 
-router.get("/trade-in-singapore", (_req, res) => {
+router.get("/trade-in-singapore", (req, res) => {
   res.type("html").send(
     pageHtml({
       title: "Trade items in Singapore · Barter app",
@@ -218,6 +224,7 @@ router.get("/trade-in-singapore", (_req, res) => {
         "Trade, exchange, or give away unused and preloved items nearby in Singapore. Browse every Barter category and download the iOS and Android apps.",
       canonicalPath: "/trade-in-singapore",
       robots: "index, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
       bodyHtml: `
     <h1>Trade and exchange items in Singapore</h1>
     <p class="lead">Barter is a Singapore trade app for unused and preloved items. List what you have, find nearby items, and meet locally.</p>
@@ -234,7 +241,7 @@ router.get("/trade-in-singapore", (_req, res) => {
   );
 });
 
-router.get("/free-items", async (_req, res) => {
+router.get("/free-items", async (req, res) => {
   const items = await loadListingCards({ giveawayOnly: true });
   const list = items.length
     ? listingCardsHtml(items)
@@ -247,6 +254,7 @@ router.get("/free-items", async (_req, res) => {
         "Find free items nearby in Singapore. Barter giveaways let people pass unused items on without a trade.",
       canonicalPath: "/free-items",
       robots: items.length ? "index, follow" : "noindex, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
       bodyHtml: `
     <h1>Free items in Singapore</h1>
     <p class="lead">Giveaways on Barter are unused items people want to pass on. Open a listing, then continue in the app to arrange a local pickup.</p>
@@ -277,6 +285,7 @@ router.get("/trade/:slug", async (req, res) => {
       description: `Trade unused and preloved ${name.toLowerCase()} items nearby in Singapore. Browse current Barter listings and continue in the app.`,
       canonicalPath: `/trade/${urlSlug}`,
       robots: items.length ? "index, follow" : "noindex, follow",
+      platform: requestPlatform(req.headers["user-agent"]),
       bodyHtml: `
     <h1>Trade ${escapeHtml(name.toLowerCase())} items in Singapore</h1>
     <p class="lead">Preloved ${escapeHtml(name.toLowerCase())} listings on Barter. Open an item, then trade in the app with someone nearby.</p>

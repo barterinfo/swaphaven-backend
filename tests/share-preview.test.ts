@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { androidAppIntentUrl, publicListingDescription } from "../src/lib/share-preview.js";
+import {
+  androidAppIntentUrl,
+  publicListingDescription,
+  storePlatformForUserAgent,
+} from "../src/lib/share-preview.js";
 import { env } from "../src/config/env.js";
 
 describe("androidAppIntentUrl", () => {
@@ -19,6 +23,29 @@ describe("androidAppIntentUrl", () => {
     const url = androidAppIntentUrl("/users/user-1", null);
     expect(url).not.toContain("browser_fallback_url");
     expect(url).toContain("package=");
+  });
+});
+
+describe("storePlatformForUserAgent", () => {
+  it("picks the matching store on phones and keeps both on desktop", () => {
+    expect(
+      storePlatformForUserAgent(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+      ),
+    ).toBe("ios");
+    expect(
+      storePlatformForUserAgent(
+        "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+      ),
+    ).toBe("ios");
+    expect(
+      storePlatformForUserAgent(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toBe("android");
+    expect(
+      storePlatformForUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit/605.1.15"),
+    ).toBe("both");
   });
 });
 

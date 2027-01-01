@@ -70,6 +70,32 @@ describe("public marketing pages", () => {
     expect(res.text).toContain("Google Play");
   });
 
+  it("shows only the App Store button on iPhone marketing pages", async () => {
+    const res = await request(app)
+      .get("/how-it-works")
+      .set(
+        "User-Agent",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      );
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("App Store");
+    expect(res.text).not.toContain("Google Play");
+  });
+
+  it("shows only the Google Play button on Android marketing pages", async () => {
+    const res = await request(app)
+      .get("/how-it-works")
+      .set(
+        "User-Agent",
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36",
+      );
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("Google Play");
+    expect(res.text).not.toContain("App Store");
+  });
+
   it("serves trade-in-singapore with category links", async () => {
     const res = await request(app).get("/trade-in-singapore");
 

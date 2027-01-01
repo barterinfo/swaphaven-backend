@@ -166,6 +166,9 @@ describe("GET /listings/:listingId", () => {
     expect(res.text).toContain("Open in Barter");
     expect(res.text).toContain("S.browser_fallback_url=");
     expect(res.text).toContain("play.google.com");
+    expect(res.text).toContain("Google Play");
+    expect(res.text).not.toContain("App Store");
+    expect(res.text).not.toContain("apps.apple.com");
   });
 
   it("serves listing HTML to iPhone browsers instead of redirecting to the App Store", async () => {
@@ -186,6 +189,10 @@ describe("GET /listings/:listingId", () => {
     expect(res.headers["content-type"]).toMatch(/text\/html/);
     expect(res.text).toContain("iPhone Listing Preview");
     expect(res.text).toContain(`rel="canonical" href="https://www.bartersg.com/listings/${listing.id}"`);
+    expect(res.text).toContain("App Store");
+    expect(res.text).toContain("apps.apple.com");
+    expect(res.text).not.toContain("Google Play");
+    expect(res.text).not.toContain("play.google.com");
   });
 });
 

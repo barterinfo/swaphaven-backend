@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { env } from "../config/env.js";
+import { storePlatformForUserAgent } from "../lib/share-preview.js";
 
 const router = Router();
 
@@ -313,28 +314,38 @@ function chatSceneBody(): string {
     </div>`;
 }
 
-function buildLandingHtml(): string {
+function buildLandingHtml(platform: "ios" | "android" | "both"): string {
   const iosUrl = env.IOS_APP_STORE_URL ?? null;
   const androidUrl = env.ANDROID_PLAY_STORE_URL ?? null;
+  const showIos = platform !== "android";
+  const showAndroid = platform !== "ios";
 
-  const iosButton = buildStoreButton({
-    href: iosUrl,
-    label: "App Store",
-    sublabel: "Download on the",
-    className: "store-btn--apple",
-    icon: ICON_APPLE,
-  });
+  const iosButton = showIos
+    ? buildStoreButton({
+        href: iosUrl,
+        label: "App Store",
+        sublabel: "Download on the",
+        className: "store-btn--apple",
+        icon: ICON_APPLE,
+      })
+    : "";
 
-  const androidButton = buildStoreButton({
-    href: androidUrl,
-    label: "Google Play",
-    sublabel: "Get it on",
-    className: "store-btn--google",
-    icon: ICON_PLAY,
-  });
+  const androidButton = showAndroid
+    ? buildStoreButton({
+        href: androidUrl,
+        label: "Google Play",
+        sublabel: "Get it on",
+        className: "store-btn--google",
+        icon: ICON_PLAY,
+      })
+    : "";
 
-  const iosPill = buildStorePill({ href: iosUrl, label: "App Store", icon: ICON_APPLE_SM });
-  const androidPill = buildStorePill({ href: androidUrl, label: "Google Play", icon: ICON_PLAY_SM });
+  const iosPill = showIos
+    ? buildStorePill({ href: iosUrl, label: "App Store", icon: ICON_APPLE_SM })
+    : "";
+  const androidPill = showAndroid
+    ? buildStorePill({ href: androidUrl, label: "Google Play", icon: ICON_PLAY_SM })
+    : "";
 
   const heroPhone = phoneChrome({
     pill: "Swipe",
@@ -714,7 +725,8 @@ router.get("/", (req, res) => {
       "style-src 'self' 'unsafe-inline'",
     ].join("; "),
   );
-  return res.type("html").send(buildLandingHtml());
+  const platform = storePlatformForUserAgent(String(req.headers["user-agent"] ?? ""));
+  return res.type("html").send(buildLandingHtml(platform));
 });
 
 export default router;

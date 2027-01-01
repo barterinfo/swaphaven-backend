@@ -98,15 +98,20 @@ function buildStoreActions(opts: {
   androidStoreUrl: string | null;
 }): string {
   if (opts.openAppUrl) {
-    let html = `<a class="btn btn--primary" href="${escapeHtml(opts.openAppUrl)}">Open in Barter</a>`;
-    if (opts.storeUrl) {
-      html += `<a class="btn btn--ghost" href="${escapeHtml(opts.storeUrl)}">Get the app</a>`;
-    }
-    return `<div class="actions">${html}</div>`;
+    const playHref = opts.androidStoreUrl;
+    const play = playHref
+      ? `<div class="stores">${buildStoreButton({
+          href: playHref,
+          label: "Google Play",
+          sublabel: "Get it on",
+          icon: ICON_PLAY,
+          className: "store-btn--google",
+        })}</div>`
+      : "";
+    return `<div class="actions"><a class="btn btn--primary" href="${escapeHtml(opts.openAppUrl)}">Open in Barter</a></div>${play}`;
   }
 
   if (opts.storeUrl) {
-    // Single-store mobile handoff (rare here — iOS usually redirects).
     const isApple = /apps\.apple\.com/i.test(opts.storeUrl);
     return `<div class="stores">${buildStoreButton({
       href: opts.storeUrl,

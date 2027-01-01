@@ -23,6 +23,13 @@ export function isAppleMobileUserAgent(ua: string): boolean {
   return /iphone|ipad|ipod/i.test(ua);
 }
 
+/** Which store buttons a browser should see. Desktop keeps both. */
+export function storePlatformForUserAgent(ua: string): "ios" | "android" | "both" {
+  if (isAppleMobileUserAgent(ua)) return "ios";
+  if (isAndroidUserAgent(ua)) return "android";
+  return "both";
+}
+
 export function storeUrlForUserAgent(ua: string): string | null {
   if (isAppleMobileUserAgent(ua)) {
     return env.IOS_APP_STORE_URL ?? null;
