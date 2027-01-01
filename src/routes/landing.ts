@@ -470,8 +470,8 @@ function buildLandingHtml(platform: "ios" | "android" | "both"): string {
           <div class="logo-mark logo-mark--lg" aria-hidden="true">B</div>
           <span class="section__eyebrow">Free on iOS &amp; Android</span>
         </div>
-        <h1>Don’t sell first. Swap first.</h1>
-        <p class="hero__tagline">Trade, exchange, or give away unused and preloved items nearby in Singapore. List what you have. Say what you want back. Meet nearby.</p>
+        <h1>Barter app in Singapore</h1>
+        <p class="hero__tagline">Trade unused and preloved items nearby. List what you have. Say what you want back. Meet locally.</p>
         <div class="stores" aria-label="Download the app">
           ${iosButton}
           ${androidButton}

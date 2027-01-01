@@ -10,7 +10,7 @@ describe("GET /", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
-    expect(res.text).toContain("Don’t sell first. Swap first.");
+    expect(res.text).toContain("<h1>Barter app in Singapore</h1>");
     expect(res.text).toContain("<title>Barter app Singapore · Trade unused items nearby</title>");
     expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/"');
     expect(res.text).toContain("application/ld+json");

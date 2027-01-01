@@ -66,7 +66,7 @@ describe("public marketing pages", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
-    expect(res.text).toContain("How Barter works");
+    expect(res.text).toContain("How to trade items in Singapore");
     expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/how-it-works"');
     expect(res.text).toContain("App Store");
     expect(res.text).toContain("Google Play");
@@ -102,8 +102,8 @@ describe("public marketing pages", () => {
     const res = await request(app).get("/trade-in-singapore");
 
     expect(res.status).toBe(200);
-    expect(res.text).toContain("Barter app in Singapore");
-    expect(res.text).toContain("<title>Barter app Singapore · Trade unused items nearby</title>");
+    expect(res.text).toContain("Trade unused items in Singapore");
+    expect(res.text).toContain("<title>Trade unused items in Singapore · Barter app</title>");
     expect(res.text).toContain('href="/trade/baby-kids"');
     expect(res.text).toContain('href="/carousell-alternative"');
     expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/trade-in-singapore"');
@@ -118,6 +118,7 @@ describe("public marketing pages", () => {
     expect(res.text).toContain("A Carousell alternative for trading in Singapore");
     expect(res.text).toContain("Carousell is Singapore");
     expect(res.text).toContain("Barter does not try to be a cash marketplace");
+    expect(res.text).toContain("Many people keep both apps");
     expect(res.text).toContain('rel="canonical" href="https://www.bartersg.com/carousell-alternative"');
     expect(res.text).toContain("FAQPage");
   });
