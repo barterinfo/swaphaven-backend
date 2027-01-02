@@ -9,7 +9,7 @@ import { categoryIdBySlug } from "../lib/categories.js";
 import { normalizeQuery, tokenizeQuery } from "./normalize.js";
 import type { SearchListingParams, SearchSort } from "./types.js";
 
-function haversineMilesSql(lat: number, lng: number): SQL<number> {
+export function haversineMilesSql(lat: number, lng: number): SQL<number> {
   return sql<number>`(
     2 * 3958.8 * asin(
       sqrt(
@@ -22,7 +22,7 @@ function haversineMilesSql(lat: number, lng: number): SQL<number> {
   )`;
 }
 
-function buildFilterConditions(params: SearchListingParams): SQL<unknown>[] {
+export function buildFilterConditions(params: SearchListingParams): SQL<unknown>[] {
   const conditions: SQL<unknown>[] = [eq(listingsTable.status, "active")];
 
   if (params.excludeUserId) {
