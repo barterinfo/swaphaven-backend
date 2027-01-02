@@ -178,6 +178,8 @@ type RecommendBody = {
   giveawayOnly?: boolean;
   limit: number;
   candidateIds?: string[];
+  /** Rank on taste only, ignoring onboarding and closet categories. */
+  tasteOnly?: boolean;
 };
 
 async function recommend(

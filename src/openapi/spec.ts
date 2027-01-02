@@ -13,6 +13,49 @@ export const openApiSpec = {
       bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
     },
     schemas: {
+      BrowseCard: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          title: { type: "string" },
+          image_url: { type: "string", nullable: true },
+          condition: { type: "string" },
+          category: { type: "string" },
+          category_slug: { type: "string", nullable: true },
+          estimated_value_cents: { type: "integer" },
+          is_giveaway: { type: "boolean" },
+          distance_miles: { type: "number", nullable: true },
+          interested_count: { type: "integer" },
+          is_saved: { type: "boolean" },
+          reason: { type: "string", nullable: true },
+          reason_kind: { type: "string", nullable: true, enum: ["want", "taste", "match", "popular", "seller_want", null] },
+        },
+      },
+      BrowsePage: {
+        type: "object",
+        properties: {
+          items: { type: "array", items: { $ref: "#/components/schemas/BrowseCard" } },
+          next_cursor: { type: "string", nullable: true },
+        },
+      },
+      BrowseHome: {
+        type: "object",
+        properties: {
+          quota: {
+            type: "object",
+            nullable: true,
+            properties: {
+              streak_days: { type: "integer" },
+              swipes_remaining: { type: "integer", nullable: true, description: "null when unlimited" },
+              bonus_swipes: { type: "integer" },
+              superlikes_remaining: { type: "integer" },
+            },
+          },
+          recommended: { type: "array", items: { $ref: "#/components/schemas/BrowseCard" } },
+          feed: { $ref: "#/components/schemas/BrowsePage" },
+          trending: { type: "array", items: { $ref: "#/components/schemas/BrowseCard" } },
+        },
+      },
       Error: {
         type: "object",
         required: ["error"],
@@ -2627,6 +2670,63 @@ export const openApiSpec = {
       post: { tags: ["Notifications"], summary: "Mark all notifications read", responses: { "204": { description: "All marked read" } } },
     },
     // ── Search ───────────────────────────────────────────────────────────────────
+    "/api/browse/home": {
+      get: {
+        tags: ["Browse"],
+        summary: "Browse home payload",
+        description: "Quota chip, up to 8 recommended cards, first 12 feed rows and 8 trending previews. Guests get no quota or recommendations.",
+        security: [{}, { bearerAuth: [] }],
+        parameters: [
+          { name: "lat", in: "query", schema: { type: "number" } },
+          { name: "lng", in: "query", schema: { type: "number" } },
+          { name: "radius", in: "query", description: "Miles", schema: { type: "number", minimum: 0.5, maximum: 100 } },
+        ],
+        responses: {
+          "200": { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/BrowseHome" } } } },
+          "400": { description: "Invalid query or cursor" },
+        },
+      },
+    },
+    "/api/browse/feed": {
+      get: {
+        tags: ["Browse"],
+        summary: "Browse catalog page",
+        description: "Nearest first with lat/lng, otherwise newest first. Includes previously swiped listings.",
+        security: [{}, { bearerAuth: [] }],
+        parameters: [
+          { name: "lat", in: "query", schema: { type: "number" } },
+          { name: "lng", in: "query", schema: { type: "number" } },
+          { name: "radius", in: "query", description: "Miles", schema: { type: "number", minimum: 0.5, maximum: 100 } },
+          { name: "category", in: "query", schema: { type: "string" } },
+          { name: "giveaway", in: "query", schema: { type: "boolean" } },
+          { name: "cursor", in: "query", schema: { type: "string" } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 40, default: 12 } },
+        ],
+        responses: {
+          "200": { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/BrowsePage" } } } },
+          "400": { description: "Invalid query or cursor" },
+        },
+      },
+    },
+    "/api/browse/recommended": {
+      get: {
+        tags: ["Browse"],
+        summary: "Recommended listings page",
+        description: "Active wants, strong taste, closet match, then nearby popular. Includes previously swiped listings.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "lat", in: "query", schema: { type: "number" } },
+          { name: "lng", in: "query", schema: { type: "number" } },
+          { name: "radius", in: "query", description: "Miles", schema: { type: "number", minimum: 0.5, maximum: 100 } },
+          { name: "cursor", in: "query", schema: { type: "string" } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 40, default: 20 } },
+        ],
+        responses: {
+          "200": { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/BrowsePage" } } } },
+          "400": { description: "Invalid query or cursor" },
+        },
+      },
+    },
     "/api/search/listings": {
       get: {
         tags: ["Search"],
@@ -2831,6 +2931,7 @@ export const openApiSpec = {
     { name: "Notifications", description: "In-app notification feed" },
     { name: "Presence",      description: "App foreground/background heartbeats for activity-email gating" },
     { name: "Ads",           description: "Sponsored / house-ad cards for the swipe deck" },
+    { name: "Browse",        description: "Browse home feed and recommendations" },
     { name: "Search",        description: "Dedicated listing search (microservice-ready module)" },
   ],
 } as const;

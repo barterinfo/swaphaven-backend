@@ -25,6 +25,7 @@ import notificationsRouter from "./routes/notifications.js";
 import mediaRouter from "./routes/media.js";
 import adsRouter from "./routes/ads.js";
 import searchRouter from "./routes/search.js";
+import browseRouter from "./routes/browse.js";
 import wellKnownRouter from "./routes/wellKnown.js";
 import listingPreviewRouter from "./routes/listingPreview.js";
 import profilePreviewRouter from "./routes/profilePreview.js";
@@ -208,6 +209,7 @@ export function createApp(): express.Express {
   app.use("/api/media", mediaRouter);
   app.use("/api/ads",           adsRouter);
   app.use("/api/search",        searchRouter);
+  app.use("/api/browse",        browseRouter);
   app.use("/api/barter-ai",     barterAiRouter);
   app.use("/api/ask",           askRouter);
   app.use("/api/account",       accountDeletionRouter);

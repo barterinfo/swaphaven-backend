@@ -10,7 +10,7 @@ import { computeMatchScore } from "./match-score.js";
 import { embedListingAwait } from "./barter-ai.js";
 import { sendPushToUser } from "./push.js";
 
-const MATCH_THRESHOLD = 0.72;
+export const MATCH_THRESHOLD = 0.72;
 const NOTIFY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const FANOUT_MAX = 200;
 
@@ -50,6 +50,38 @@ function categoryMatchScore(
   if (want && (want === slug || want === cat)) return 1;
   if (q && (cat.includes(q) || slug.includes(q) || q.includes(cat))) return 0.7;
   return 0;
+}
+
+/** Want-to-listing fit (0–1): embedding similarity, category, keyword fallback. */
+export function scoreWantMatch(
+  want: { queryText: string; categorySlug: string | null; embedding: unknown },
+  listing: {
+    title: string;
+    category: string;
+    categorySlug: string | null | undefined;
+    embedding: unknown;
+  },
+): number {
+  const wantEmb = parseEmbedding(want.embedding);
+  const listingEmbedding = parseEmbedding(listing.embedding);
+  const cos =
+    listingEmbedding && wantEmb
+      ? (cosineSimilarity(listingEmbedding, wantEmb) + 1) / 2
+      : 0;
+  const cat = categoryMatchScore(
+    listing.category,
+    listing.categorySlug,
+    want.categorySlug,
+    want.queryText,
+  );
+  // Keyword fallback when embeddings are missing.
+  const titleHit = listing.title
+    .toLowerCase()
+    .includes(want.queryText.trim().toLowerCase())
+    ? 0.6
+    : 0;
+  const semantic = cos > 0 ? cos : titleHit;
+  return 0.75 * semantic + 0.25 * cat;
 }
 
 /**
@@ -101,25 +133,12 @@ export async function matchWantsForListing(listingId: string): Promise<void> {
   const hits: Hit[] = [];
 
   for (const want of wants) {
-    const wantEmb = parseEmbedding(want.embedding);
-    const cos =
-      listingEmbedding && wantEmb
-        ? (cosineSimilarity(listingEmbedding, wantEmb) + 1) / 2
-        : 0;
-    const cat = categoryMatchScore(
-      listing.category,
-      listing.categoryRow?.slug,
-      want.categorySlug,
-      want.queryText,
-    );
-    // Keyword fallback when embeddings are missing.
-    const titleHit = listing.title
-      .toLowerCase()
-      .includes(want.queryText.trim().toLowerCase())
-      ? 0.6
-      : 0;
-    const semantic = cos > 0 ? cos : titleHit;
-    const score = 0.75 * semantic + 0.25 * cat;
+    const score = scoreWantMatch(want, {
+      title: listing.title,
+      category: listing.category,
+      categorySlug: listing.categoryRow?.slug,
+      embedding: listingEmbedding,
+    });
     if (score >= MATCH_THRESHOLD) {
       hits.push({ want, score });
     }
